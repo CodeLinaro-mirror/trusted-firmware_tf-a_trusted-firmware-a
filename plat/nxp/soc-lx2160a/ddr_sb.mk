@@ -31,11 +31,7 @@ ifeq (${CST_DIR},)
   $(error Error: CST_DIR not set)
 endif
 
-ifeq (${DDR_INPUT_FILE},)
-DDR_INPUT_FILE:= drivers/nxp/auth/csf_hdr_parser/${CSF_FILE}
-endif
-
-$(UDIMM_DEPS) $(RDIMM_DEPS): %.sb: %
+$(UDIMM_DEPS) $(RDIMM_DEPS): %.sb: % ${DDR_INPUT_FILE}
 	$(s)echo " Generating CSF Header for $@ $<"
 	$(CST_DIR)/create_hdr_esbc --in $< --out $@ --app_off ${CSF_HDR_SZ} \
 					--app $< ${DDR_INPUT_FILE}

@@ -32,14 +32,64 @@ endif
 
 PLAT_AUTH_PATH		:=  $(PLAT_DRIVERS_PATH)/auth
 
+SRK_KEY_SIZE		?=	2048
+
+ifneq (${SRK_PRI_KEY}${SRK_PUB_KEY},)
+    ifeq ($(and ${SRK_PRI_KEY},${SRK_PUB_KEY}),)
+        $(error SRK_PRI_KEY and SRK_PUB_KEY must be set together)
+    endif
+else ifneq ($(wildcard srk.pri srk.pub),)
+    ifneq ($(words $(wildcard srk.pri srk.pub)),2)
+        $(error srk.pri and srk.pub must both be present in the current directory, found only $(wildcard srk.pri srk.pub))
+    endif
+    SRK_PRI_KEY	:=	srk.pri
+    SRK_PUB_KEY	:=	srk.pub
+else
+    SRK_PRI_KEY	:=	${BUILD_PLAT}/srk.pri
+    SRK_PUB_KEY	:=	${BUILD_PLAT}/srk.pub
+endif
+
+${SRK_PRI_KEY} ${SRK_PUB_KEY} &: | $$(@D)/
+	$(s)echo "  GEN_KEYS $(SRK_PUB_KEY)"
+	$(q)if [ -f ${SRK_PRI_KEY} ] || [ -f ${SRK_PUB_KEY} ]; then \
+		echo "SRK key pair incomplete: one of ${SRK_PRI_KEY}," \
+			"${SRK_PUB_KEY} is missing, refusing to regenerate" >&2; \
+		exit 1; \
+	fi
+	$(q)if [ "${CREATE_KEYS}" != "1" ]; then \
+		echo "SRK key pair ${SRK_PRI_KEY} / ${SRK_PUB_KEY} not found" \
+			"and CREATE_KEYS=0" >&2; \
+		exit 1; \
+	fi
+	$(q)${CST_DIR}/gen_keys ${SRK_KEY_SIZE} -k ${SRK_PUB_KEY} \
+		-p ${SRK_PRI_KEY} > /dev/null
+	$(s)echo "WARNING: generated a development SRK key pair" \
+		"(${SRK_PUB_KEY}), not for production images" >&2
+
+CST_INPUT_DIR		:=	${BUILD_PLAT}/cst
+
+define CST_INPUT_RULE
+${CST_INPUT_DIR}/$(1): $(PLAT_AUTH_PATH)/csf_hdr_parser/$(1) \
+		${SRK_PRI_KEY} ${SRK_PUB_KEY} | $$$$(@D)/
+	$(s)echo "  CST_INPUT $$@"
+	$(q)sed -e 's|^PUB_KEY=.*|PUB_KEY=$(abspath ${SRK_PUB_KEY})|' \
+		-e 's|^PRI_KEY=.*|PRI_KEY=$(abspath ${SRK_PRI_KEY})|' $$< > $$@
+endef
+
+$(foreach f,$(sort ${BL2_CSF_FILE} ${PBI_CSF_FILE} ${CSF_FILE}),\
+	$(eval $(call CST_INPUT_RULE,$(f))))
 
 ifeq (${BL2_INPUT_FILE},)
-    BL2_INPUT_FILE	:= $(PLAT_AUTH_PATH)/csf_hdr_parser/${BL2_CSF_FILE}
+    BL2_INPUT_FILE	:= ${CST_INPUT_DIR}/${BL2_CSF_FILE}
 endif
 
+ifneq (${PBI_CSF_FILE},)
 ifeq (${PBI_INPUT_FILE},)
-    PBI_INPUT_FILE	:= $(PLAT_AUTH_PATH)/csf_hdr_parser/${PBI_CSF_FILE}
+    PBI_INPUT_FILE	:= ${CST_INPUT_DIR}/${PBI_CSF_FILE}
 endif
+endif
+
+pbl: ${BL2_INPUT_FILE} ${PBI_INPUT_FILE}
 
 # Select X.509 (mbedTLS) vs CSF header flow for NXP.
 # NXP_TBBR_USE_X509=1 enables X.509; default uses CSF header.
@@ -115,19 +165,23 @@ ifeq (${NXP_TBBR_USE_X509},1)
 else
     # Generic image processing filters to prepend CSF header
     ifeq (${BL33_INPUT_FILE},)
-    BL33_INPUT_FILE	:= $(PLAT_AUTH_PATH)/csf_hdr_parser/${CSF_FILE}
+    BL33_INPUT_FILE	:= ${CST_INPUT_DIR}/${CSF_FILE}
     endif
 
     ifeq (${BL31_INPUT_FILE},)
-    BL31_INPUT_FILE	:= $(PLAT_AUTH_PATH)/csf_hdr_parser/${CSF_FILE}
+    BL31_INPUT_FILE	:= ${CST_INPUT_DIR}/${CSF_FILE}
     endif
 
     ifeq (${BL32_INPUT_FILE},)
-    BL32_INPUT_FILE	:= $(PLAT_AUTH_PATH)/csf_hdr_parser/${CSF_FILE}
+    BL32_INPUT_FILE	:= ${CST_INPUT_DIR}/${CSF_FILE}
     endif
 
     ifeq (${FUSE_INPUT_FILE},)
-    FUSE_INPUT_FILE	:= $(PLAT_AUTH_PATH)/csf_hdr_parser/${CSF_FILE}
+    FUSE_INPUT_FILE	:= ${CST_INPUT_DIR}/${CSF_FILE}
+    endif
+
+    ifeq (${DDR_INPUT_FILE},)
+    DDR_INPUT_FILE	:= ${CST_INPUT_DIR}/${CSF_FILE}
     endif
 
     PLAT_INCLUDES	+= -I$(PLAT_DRIVERS_PATH)/sfp
