@@ -27,6 +27,10 @@ ERRATA_A55_1530923 		:=	1
 ERRATA_A78_1941498 		:=	1
 ERRATA_A78_1951500 		:=	1
 
+# Only the A78 gold cores implement FEAT_SPE;
+# A55 boot core doesn't disable SPE for the whole cluster.
+ENABLE_SPE_FOR_NS		:=	3
+
 # Disable the PSCI platform compatibility layer
 ENABLE_PLAT_COMPAT		:=	0
 
