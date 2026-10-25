@@ -113,7 +113,18 @@ nocerr_info_type_oem nocerr_cfgdata_oem[] = {
 		.intr_enable = true,
 		.error_fatal = false,
 		.sbms        = (nocerr_sbm_info_type_oem[]) {
-			[0] = { .faultin_en0_low = 0x1ff }, /* enabling Fault & Timeout bits */
+			/*
+			 * gemnoc_fault SBM FaultIn ports (gem_noc.txt):
+			 *   0  qns_pcie/Fault           1  qns_llcc0/Fault
+			 *   2  qns_pcnoc/Fault          4  qns_llcc0/TimeOut
+			 *   5  qns_pcie/TimeOut         6  qns_pcnoc/TimeOut
+			 *   7  PD_GEMNOC/TimeOut        8  QCI dir qns_llcc0/Fault
+			 *   12 QCI dir qns_llcc1/Fault  23 NIU_qns_llcc1_T/Fault
+			 *   24 NIU_qns_llcc1_T/TimeOut
+			 * 0x1ff covered only the llcc0 half of the pair; ports
+			 * 12/23/24 are the matching qns_llcc1 sources.
+			 */
+			[0] = { .faultin_en0_low = 0x18011ff }, /* enabling Fault & Timeout bits */
 		},
 		.obs_mask    = (nocerr_sbm_info_type_oem[]) {
 			[0] = { .faultin_en0_low = 0xF }, /* enabling Fault bits */
@@ -142,6 +153,70 @@ nocerr_info_type_oem nocerr_cfgdata_oem[] = {
 			[3] = { .enable = true }, /* QNS_PCIE */
 		},
 	},
+	[5] = {
+		.name        = "DC_NOC_DCH",
+		.intr_enable = true,
+		.error_fatal = false,
+		.sbms        = (nocerr_sbm_info_type_oem[]) {
+			/*
+			 * DCH error SBM FaultIn ports (nocs_dc_noc_dch.txt):
+			 *   0  ERL_ErrorLogger/Fault    1  qss_ch_hm/TimeOut
+			 *   3  qss_llcc/TimeOut_0       4  qss_llcc/TimeOut_1
+			 *   5  qss_gemnoc/TimeOut       6  qss_lagg/TimeOut
+			 *   7  qss_mccc_master/TimeOut  8  qss_qmip/TimeOut_0
+			 *   9  qss_qmip/TimeOut_1       10 qss_qmip/TimeOut_2
+			 *   11 qss_qmip/TO_snoop_bwmon 12 qss_ddrss_regs/TimeOut
+			 *   13 qhs_dpcc/TimeOut         18 qss_shrm_2/TimeOut
+			 *   20 qss_qmip_T/TimeOut
+			 * Ports 2, 14-17 and 19 are tied to 0x0.
+			 * The refgen timeout units are programmed (see
+			 * to_reg_vals below), so the TimeOut FaultIns must be
+			 * unmasked for the timeouts to raise the interrupt.
+			 */
+			[0] = { .faultin_en0_low = 0x143ffb }, /* enabling Fault and Timeout bits */
+		},
+		.obs_mask    = (nocerr_sbm_info_type_oem[]) {
+			[0] = { .faultin_en0_low = 0x1 }, /* enabling Fault bits */
+		},
+		/* num_tos = 12 in noc_error_data.c */
+		.to_reg_vals = (uint32_t[]) { 0x0, /* MAINCTL_LOW */
+					      0x10F, /* REFCTL0_LOW */
+					      0x10F, /* REFCTL1_LOW */
+					      0x10F, /* REFCTL2_LOW */
+					      0x10F, /* REFCTL3_LOW */
+					      0x10F, /* REFCTL4_LOW */
+					      0x10F, /* REFCTL5_LOW */
+					      0x10F, /* REFCTL6_LOW */
+					      0x10F, /* REFCTL7_LOW */
+					      0x10F, /* REFCTL8_LOW */
+					      0x10F, /* REFCTL9_LOW */
+					      0x1, /* MAINCTL_LOW */ },
+	},
+	[6] = {
+		.name        = "DC_NOC_CH_HM",
+		.intr_enable = true,
+		.error_fatal = false,
+		.sbms        = (nocerr_sbm_info_type_oem[]) {
+			/*
+			 * CH_HM error SBM FaultIn ports
+			 * (nocs_dc_noc_ch_hm.txt): 7 signals, no holes.
+			 *   0 ERL_ErrorLogger/Fault
+			 *   1 qss_ahb2phy/TimeOut_0   2 qss_ahb2phy/TimeOut_1
+			 *   3 qss_mc/TimeOut_0        4 qss_mc/TimeOut_1
+			 *   5 qss_mccc/TimeOut_0      6 qss_mccc/TimeOut_1
+			 */
+			[0] = { .faultin_en0_low = 0x7f }, /* enabling Fault and Timeout bits */
+		},
+		.obs_mask    = (nocerr_sbm_info_type_oem[]) {
+			[0] = { .faultin_en0_low = 0x1 }, /* enabling Fault bits */
+		},
+		/* num_tos = 5 in noc_error_data.c */
+		.to_reg_vals = (uint32_t[]) { 0x0, /* MAINCTL_LOW */
+					      0x10F, /* REFCTL0_LOW */
+					      0x10F, /* REFCTL1_LOW */
+					      0x10F, /* REFCTL2_LOW */
+					      0x1, /* MAINCTL_LOW */ },
+	},
 };
 
 uint32_t clock_reg_vals[] = {
@@ -155,6 +230,8 @@ uint32_t clock_reg_vals[] = {
 	[7] = 0x1, /* Enable CNOC_TURING_AHBS clock */
 	[8] = 0x1, /* Enable NSSCFG clock */
 	[9] = 0x1, /* Enable NSSNOC_TIMEOUT_REF clock */
+	[10] = 0x1, /* Enable DPCC DCNOC clock */
+	[11] = 0x1, /* Enable DPCC DCNOC_SHRM clock */
 };
 
 nocerr_config_info_type_oem nocerr_config_info_oem = {

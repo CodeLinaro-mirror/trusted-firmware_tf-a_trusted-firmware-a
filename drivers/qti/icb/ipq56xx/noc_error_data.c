@@ -154,6 +154,49 @@ static nocerr_info_type nocerr_cfgdata[] = {
 				{0, 0, 0, 0, 0, 0, 0},
 				{0, 0, 0, 0, 0, 0, 0} }, },
 	},
+	[5] = {
+		.name            = "DC_NOC_DCH",
+		.hw              = &QNOC_4_0,
+		.base_addr       = (void *)HWIO_ADDR(DC_NOC_DCH_ERL_SWID_LOW),
+		.intr_vector     = QTISECLIB_INT_ID_DC_NOC_ERROR,
+		.num_sbms        = 1,
+		.sb_hw           = (noc_sideband_hw_type *[]){ &QNOC_SB_4_0_L },
+		.sb_base_addrs   = (void *[]){
+			(void *)HWIO_ADDR(DC_NOC_DCH_SBM_SWID_LOW) },
+		.num_tos         = 12,
+		.to_addrs        = (void *[]){
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_MAINCTL_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL0_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL1_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL2_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL3_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL4_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL5_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL6_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL7_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL8_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_REFCTL9_LOW),
+			(void *)HWIO_ADDR(DC_NOC_DCH_REFGEN_MAINCTL_LOW), },
+		.syndrome        = { .sbms = (nocerr_sbm_syndrome_type[]) { {0, 0, 0, 0} }, },
+	},
+	[6] = {
+		.name            = "DC_NOC_CH_HM",
+		.hw              = &QNOC_4_0,
+		.base_addr       = (void *)HWIO_ADDR(DC_NOC_CH_HM_ERL_SWID_LOW),
+		.intr_vector     = QTISECLIB_INT_ID_DC_NOC_ERROR,
+		.num_sbms        = 1,
+		.sb_hw           = (noc_sideband_hw_type *[]){ &QNOC_SB_4_0_L },
+		.sb_base_addrs   = (void *[]){
+			(void *)HWIO_ADDR(DC_NOC_CH_HM_SBM_SWID_LOW) },
+		.num_tos         = 5,
+		.to_addrs        = (void *[]){
+			(void *)HWIO_ADDR(DC_NOC_CH_HM_REFGEN_MAINCTL_LOW),
+			(void *)HWIO_ADDR(DC_NOC_CH_HM_REFGEN_REFCTL0_LOW),
+			(void *)HWIO_ADDR(DC_NOC_CH_HM_REFGEN_REFCTL1_LOW),
+			(void *)HWIO_ADDR(DC_NOC_CH_HM_REFGEN_REFCTL2_LOW),
+			(void *)HWIO_ADDR(DC_NOC_CH_HM_REFGEN_MAINCTL_LOW), },
+		.syndrome        = { .sbms = (nocerr_sbm_syndrome_type[]) { {0, 0, 0, 0} }, },
+	},
 };
 
 static void *clock_reg_addrs[] = {
@@ -167,6 +210,8 @@ static void *clock_reg_addrs[] = {
 	(void *)HWIO_ADDR(GCC_CNOC_TURING_AHBS_CBCR),
 	(void *)HWIO_ADDR(GCC_NSSCFG_CBCR),
 	(void *)HWIO_ADDR(GCC_NSSNOC_TIMEOUT_REF_CBCR),
+	(void *)HWIO_ADDR(DPCC_DCNOC_CBCR),
+	(void *)HWIO_ADDR(DPCC_DCNOC_SHRM_CBCR),
 };
 
 nocerr_config_info_type nocerr_config_info = {

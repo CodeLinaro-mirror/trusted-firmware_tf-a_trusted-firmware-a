@@ -10,6 +10,17 @@
 /* Maximum value for NDUMPTMO field (4-bit field, max value 15) */
 #define MAX_NDUMPTMO 15
 
+enum noc_name_idx {
+	NOC_IDX_CONFIG_NOC = 0,
+	NOC_IDX_GEM_NOC,
+	NOC_IDX_SYSTEM_NOC,
+	NOC_IDX_AGGR_NOC,
+	NOC_IDX_NSS_NOC,
+	NOC_IDX_DC_NOC_DCH,
+	NOC_IDX_DC_NOC_CH_HM,
+	NOC_IDX_MAX
+};
+
 static uint32_t prev_faultinstatus0_low;
 
 noc_decode_data_type noc_decode_info;
@@ -21,14 +32,14 @@ const char * const gemnoc_target[] = {
 	"qns_pcie",
 };
 
-const char * const noc_initiator[5][50] = {
-	{   /* CONFIG_NOC */
+const char * const noc_initiator[NOC_IDX_MAX][50] = {
+	[NOC_IDX_CONFIG_NOC] = {
 		"qhm_tic",
 		"qnm_gemnoc_sys",
 		"xm_qdss_dap",
 		"RESERVED",
 	},
-	{   /* GEMNOC */
+	[NOC_IDX_GEM_NOC] = {
 		"RESERVED",
 		"alm_tcu",
 		"qhm_gemnoc_cfg",
@@ -46,7 +57,7 @@ const char * const noc_initiator[5][50] = {
 		"RESERVED",
 		"RESERVED",
 	},
-	{   /* SNOC */
+	[NOC_IDX_SYSTEM_NOC] = {
 		"qhm0",
 		"qhm_pcie_ep",
 		"qhm_prime",
@@ -64,7 +75,7 @@ const char * const noc_initiator[5][50] = {
 		"RESERVED",
 		"RESERVED",
 	},
-	{   /* ANOC (AGGR_NOC) */
+	[NOC_IDX_AGGR_NOC] = {
 		"qhm_aggrnoc_cfg",
 		"qnm_gemnoc_pcie",
 		"xm_pcie_1lane_0",
@@ -74,7 +85,7 @@ const char * const noc_initiator[5][50] = {
 		"xm_pcie_2lane_2",
 		"RESERVED",
 	},
-	{   /* NSSNOC */
+	[NOC_IDX_NSS_NOC] = {
 		"qhm_nssnoc_cfg",
 		"qnm_nssnoc_cnoc",
 		"xm_ce",
@@ -84,10 +95,19 @@ const char * const noc_initiator[5][50] = {
 		"RESERVED",
 		"RESERVED",
 	},
+	[NOC_IDX_DC_NOC_DCH] = {
+		"pm_gnoc_cfg",
+		"qhm_shrm_2",
+		"qsm_cnoc",
+		"RESERVED",
+	},
+	[NOC_IDX_DC_NOC_CH_HM] = {
+		"qsm_ch_hm",
+	},
 };
 
-const char * const noc_target[5][50] = {
-	{   /* CONFIG_NOC */
+const char * const noc_target[NOC_IDX_MAX][50] = {
+	[NOC_IDX_CONFIG_NOC] = {
 		"qhs10",
 		"qhs11",
 		"qhs1",
@@ -121,7 +141,7 @@ const char * const noc_target[5][50] = {
 		"RESERVED",
 		"RESERVED",
 	},
-	{   /* GEMNOC */
+	[NOC_IDX_GEM_NOC] = {
 		"apbs_mc_phy_csr_cfg",
 		"qhs_danger_cfg",
 		"qhs_gemnoc_xpu_cfg",
@@ -139,13 +159,13 @@ const char * const noc_target[5][50] = {
 		"RESERVED",
 		"RESERVED",
 	},
-	{   /* SNOC */
+	[NOC_IDX_SYSTEM_NOC] = {
 		"qns_gemnoc",
 		"srvc_snoc",
 		"RESERVED",
 		"RESERVED",
 	},
-	{   /* ANOC (AGGR_NOC) */
+	[NOC_IDX_AGGR_NOC] = {
 		"qhs_xm_pcie_danger_cfg",
 		"qhs_xs_pcie_xpu_cfg",
 		"qns_aggr_gemnoc_0",
@@ -163,7 +183,7 @@ const char * const noc_target[5][50] = {
 		"RESERVED",
 		"RESERVED",
 	},
-	{   /* NSSNOC */
+	[NOC_IDX_NSS_NOC] = {
 		"qhs_ce_cfg",
 		"qhs_nss_csr",
 		"qhs_nsscc_cfg",
@@ -172,6 +192,30 @@ const char * const noc_target[5][50] = {
 		"srvc_nssnoc",
 		"xs_eip197b_cfg",
 		"xs_ppe_boot_mem",
+	},
+	[NOC_IDX_DC_NOC_DCH] = {
+		[0x0] = "qhs_dpcc",
+		[0x1] = "qhs_internal_mpu_cfg",
+		[0x2] = "qhs_shrm_mpu_cfg",
+		[0x3] = "qss_ch_hm",
+		[0x4] = "qss_ddrss_regs",
+		[0x5] = "qss_gemnoc",
+		[0x6] = "qss_lagg",
+		[0x7] = "qss_llcc",
+		[0x8] = "qss_mccc_master",
+		[0x9] = "qss_qmip",
+		[0xa] = "qss_shrm_2",
+		[0xb] = "srvc_dc_noc",
+		[0xc] = "RESERVED",
+		[0xd] = "RESERVED",
+		[0xe] = "RESERVED",
+		[0xf] = "RESERVED",
+	},
+	[NOC_IDX_DC_NOC_CH_HM] = {
+		[0x0] = "qss_ahb2phy",
+		[0x1] = "qss_mc",
+		[0x2] = "qss_mccc",
+		[0x3] = "srvc",
 	},
 };
 
@@ -249,37 +293,54 @@ void noc_decode_target_initiator(uint32_t errlog1_low, char *noc_type)
 		ERROR("%s ERROR Decode : Initiator = 0x%x - %s, Target = 0x%x - %s\n",
 			noc_type,
 			noc_decode_info.initiator_index,
-			noc_initiator[0][noc_decode_info.initiator_index],
+			noc_initiator[NOC_IDX_CONFIG_NOC][noc_decode_info.initiator_index],
 			noc_decode_info.target_index,
-			noc_target[0][noc_decode_info.target_index]);
+			noc_target[NOC_IDX_CONFIG_NOC][noc_decode_info.target_index]);
 	} else if (!strcmp(noc_type, "SYSTEM_NOC")) {
 		noc_decode_info.target_index = ((errlog1_low) & (0x1)); /* 0 bit*/
 		noc_decode_info.initiator_index = (((errlog1_low) >> 1) & (0xF)); /* 1-4 bits*/
 		ERROR("%s ERROR Decode : Initiator = 0x%x - %s, Target = 0x%x - %s\n",
 			noc_type,
 			noc_decode_info.initiator_index,
-			noc_initiator[1][noc_decode_info.initiator_index],
+			noc_initiator[NOC_IDX_SYSTEM_NOC][noc_decode_info.initiator_index],
 			noc_decode_info.target_index,
-			noc_target[1][noc_decode_info.target_index]);
+			noc_target[NOC_IDX_SYSTEM_NOC][noc_decode_info.target_index]);
 	} else if (!strcmp(noc_type, "AGGR_NOC")) {
 		noc_decode_info.target_index = ((errlog1_low) & (0xF)); /* 0-3 bits*/
 		noc_decode_info.initiator_index = (((errlog1_low) >> 4) & (0x7)); /* 4-6 bits*/
-		/* AGGR_NOC (ANOC) uses index [2] (see note above). */
 		ERROR("%s ERROR Decode : Initiator = 0x%x - %s, Target = 0x%x - %s\n",
 			noc_type,
 			noc_decode_info.initiator_index,
-			noc_initiator[2][noc_decode_info.initiator_index],
+			noc_initiator[NOC_IDX_AGGR_NOC][noc_decode_info.initiator_index],
 			noc_decode_info.target_index,
-			noc_target[2][noc_decode_info.target_index]);
+			noc_target[NOC_IDX_AGGR_NOC][noc_decode_info.target_index]);
 	} else if (!strcmp(noc_type, "NSS_NOC")) {
 		noc_decode_info.target_index = ((errlog1_low) & (0x7)); /* 0-2 bits*/
 		noc_decode_info.initiator_index = (((errlog1_low) >> 3) & (0x7)); /* 3-5 bits*/
 		ERROR("%s ERROR Decode : Initiator = 0x%x - %s, Target = 0x%x - %s\n",
 			noc_type,
 			noc_decode_info.initiator_index,
-			noc_initiator[4][noc_decode_info.initiator_index],
+			noc_initiator[NOC_IDX_NSS_NOC][noc_decode_info.initiator_index],
 			noc_decode_info.target_index,
-			noc_target[4][noc_decode_info.target_index]);
+			noc_target[NOC_IDX_NSS_NOC][noc_decode_info.target_index]);
+	} else if (!strcmp(noc_type, "DC_NOC_DCH")) {
+		noc_decode_info.target_index = ((errlog1_low) & (0xF)); /* 0-3 bits*/
+		noc_decode_info.initiator_index = (((errlog1_low) >> 4) & (0x3)); /* 4-5 bits*/
+		ERROR("%s ERROR Decode : Initiator = 0x%x - %s, Target = 0x%x - %s\n",
+			noc_type,
+			noc_decode_info.initiator_index,
+			noc_initiator[NOC_IDX_DC_NOC_DCH][noc_decode_info.initiator_index],
+			noc_decode_info.target_index,
+			noc_target[NOC_IDX_DC_NOC_DCH][noc_decode_info.target_index]);
+	} else if (!strcmp(noc_type, "DC_NOC_CH_HM")) {
+		noc_decode_info.target_index = ((errlog1_low) & (0x3)); /* 0-1 bits*/
+		noc_decode_info.initiator_index = 0;
+		ERROR("%s ERROR Decode : Initiator = 0x%x - %s, Target = 0x%x - %s\n",
+			noc_type,
+			noc_decode_info.initiator_index,
+			noc_initiator[NOC_IDX_DC_NOC_CH_HM][noc_decode_info.initiator_index],
+			noc_decode_info.target_index,
+			noc_target[NOC_IDX_DC_NOC_CH_HM][noc_decode_info.target_index]);
 	}
 }
 
@@ -587,10 +648,11 @@ void qti_noc_error_decode(nocerr_info_type *nocerr_info)
 			    HWIO_GEMNOC_GEMNOC_GEMNOC_FAULT_SBM_FAULTINSTATUS0_LOW_PORT5_BMSK)
 				gemnoc_qns_pcie_tmo_poc_dbg_dump();
 			if (curr_faultinstatus0_low &
-			    HWIO_GEMNOC_GEMNOC_GEMNOC_FAULT_SBM_FAULTINSTATUS0_LOW_PORT4_BMSK) {
+			    HWIO_GEMNOC_GEMNOC_GEMNOC_FAULT_SBM_FAULTINSTATUS0_LOW_PORT4_BMSK)
 				gemnoc_llcc0_tmo_poc_dbg_dump();
+			if (curr_faultinstatus0_low &
+			    HWIO_GEMNOC_GEMNOC_GEMNOC_FAULT_SBM_FAULTINSTATUS0_LOW_PORT24_BMSK)
 				gemnoc_llcc1_tmo_poc_dbg_dump();
-			}
 
 			prev_faultinstatus0_low =
 				nocerr_info->syndrome.sbms[0].FAULTINSTATUS0_LOW;
