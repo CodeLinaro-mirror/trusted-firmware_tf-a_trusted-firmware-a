@@ -57,7 +57,7 @@ const gicv2_driver_data_t qti_gic_data = {
 
 void gic_set_spi_routing(unsigned int id, unsigned int irm, u_register_t target)
 {
-	gicv2_set_spi_routing(id, (int)target);
+	plat_ic_set_spi_routing(id, irm, target);
 }
 
 void plat_qti_gic_driver_init(void)
