@@ -30,6 +30,15 @@ SECTIONS {
     imem_rw (QTI_IMEM_RW_BASE):  {
         . = ALIGN(PAGE_SIZE);
         KEEP(* (.uncached_imem.QTI_SYSDBG_IMEM_DATA))
+        /*
+         * qtiseclib PSCI node table (g_psci_asic_nodes[]). It is written by
+         * CPUs running with their D-cache off (CPU_OFF/CPU_SUSPEND) and read
+         * by CPUs with the cache on, so it must not be cacheable. IMEM is
+         * mapped as device memory and, unlike TF-A's NOLOAD coherent RAM,
+         * keeps the table's initial contents.
+         */
+        . = ALIGN(8);
+        KEEP(* (.uncached_imem.QTI_PSCI_NODES))
     } >IMEM_RW
 
     ASSERT(. <= (QTI_IMEM_RW_BASE + QTI_IMEM_RW_SIZE),
