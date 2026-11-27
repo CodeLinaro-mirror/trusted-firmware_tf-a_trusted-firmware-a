@@ -186,44 +186,6 @@ static void qti_set_cpupwrctlr_val(void)
 static inline void qti_set_cpupwrctlr_val(void) {}
 #endif
 
-#ifdef PLAT_ipq52xx
-/* Check if the CPU-wakeup SGI is enabled on this core. */
-static bool qti_wakeup_sgi_enabled(void)
-{
-	uint32_t en = mmio_read_32(BASE_GICD_BASE + GICD_ISENABLER);
-
-	return (en & (1U << QTISECLIB_INT_ID_CPU_WAKEUP_SGI)) != 0U;
-}
-
-/*
- * Re-arm this core's wake SGI right before it collapses. OP-TEE masks
- * it once FIQ is unmasked, so re-arming earlier in on_finish() is too
- * early. Clear any stale pending SGI first to avoid an immediate
- * wake-up with PSCI state still OFF.
- */
-static void qti_rearm_wakeup_sgi_before_collapse(unsigned int core)
-{
-	mmio_write_8(BASE_GICD_BASE + GICD_CPENDSGIR +
-		     QTISECLIB_INT_ID_CPU_WAKEUP_SGI, 0xFFU);
-	dsbsy();
-
-	if (!qti_wakeup_sgi_enabled()) {
-		VERBOSE("qti_hp: core%u wake SGI%u was masked while running, "
-			"re-arming before collapse",
-			core, QTISECLIB_INT_ID_CPU_WAKEUP_SGI);
-	}
-
-	mmio_write_32(BASE_GICD_BASE + GICD_ISENABLER,
-		      1U << QTISECLIB_INT_ID_CPU_WAKEUP_SGI);
-	dsbsy();
-}
-#else
-static inline void qti_rearm_wakeup_sgi_before_collapse(unsigned int core)
-{
-	(void)core;
-}
-#endif /* PLAT_ipq52xx */
-
 /**
  * CPU power on function - ideally we want a wrapper since this function is
  * target specific. But to unblock teams.
@@ -272,7 +234,6 @@ static void qti_node_power_off(const psci_power_state_t *target_state)
 	qtiseclib_psci_node_power_off((const uint8_t *)
 				      target_state->pwr_domain_state);
 	if (is_cpu_off(target_state)) {
-		qti_rearm_wakeup_sgi_before_collapse(plat_my_core_pos());
 		plat_qti_gic_cpuif_disable();
 		qti_set_cpupwrctlr_val();
 	}
