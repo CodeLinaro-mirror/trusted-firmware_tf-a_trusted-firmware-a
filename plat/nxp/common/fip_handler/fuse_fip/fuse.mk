@@ -71,7 +71,7 @@ endif
 
 ifeq (${FUSE_PROV_FILE},)
 else
-${BUILD_PLAT}/${FUSE_PROV_FILE_SB}: ${FUSE_PROV_FILE}
+${BUILD_PLAT}/${FUSE_PROV_FILE_SB}: ${FUSE_PROV_FILE} ${FUSE_INPUT_FILE}
 	$(s)echo " Generating CSF Header for $@ $<"
 	$(CST_DIR)/create_hdr_esbc --in $< --out $@ --app_off ${CSF_HDR_SZ} \
 					--app $< ${FUSE_INPUT_FILE}
@@ -79,7 +79,7 @@ endif
 
 ifeq (${FUSE_UP_FILE},)
 else
-${BUILD_PLAT}/${FUSE_UP_FILE_SB}: ${FUSE_UP_FILE}
+${BUILD_PLAT}/${FUSE_UP_FILE_SB}: ${FUSE_UP_FILE} ${FUSE_INPUT_FILE}
 	$(s)echo " Generating CSF Header for $@ $<"
 	$(CST_DIR)/create_hdr_esbc --in $< --out $@ --app_off ${CSF_HDR_SZ} \
 					--app $< ${FUSE_INPUT_FILE}

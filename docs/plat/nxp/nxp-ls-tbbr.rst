@@ -35,6 +35,34 @@ Refer fuse frovisioning readme 'nxp-ls-fuse-prov.rst' for steps to blow these ke
 
 
 
+SRK key pair used by CST
+========================
+The Code Signing Tool (CST) signs the CSF headers with an RSA key pair, the
+SRK (Super Root Key), whose public key hash is the SRKH burnt in fuses. The
+build checks it with the order:
+
+- ``SRK_PRI_KEY`` and ``SRK_PUB_KEY`` on the make command line (both must be
+  given),
+- otherwise ``srk.pri`` and ``srk.pub`` in the current directory, if both are
+  present,
+- otherwise, when ``CREATE_KEYS=1`` (the default), a throw-away key pair of
+  ``SRK_KEY_SIZE`` bits (default 2048) is generated in the build directory
+  with the ``gen_keys`` tool of CST, as the X.509 flow does for its ROT key,
+  and the build prints ``WARNING: generated a development SRK key pair``.
+  With ``CREATE_KEYS=0`` the build fails if the keys are missing.
+
+A pair with one file missing is an error in every case: the build never
+regenerates a key over the remaining one.
+
+The CST input files are generated in ``$(BUILD_PLAT)/cst`` from the
+templates ``drivers/nxp/auth/csf_hdr_parser`` and the provided key paths.
+An input file provided on the command line (``BL2_INPUT_FILE``,
+``PBI_INPUT_FILE``, ``BL31_INPUT_FILE``, ...) is used as is.
+
+NOTE: generated keys are only suitable for development, production images must
+be signed with the key pair whose SRKH is fused, passed through ``SRK_PRI_KEY``
+and ``SRK_PUB_KEY``.
+
 Two options are provided for TRUSTED_BOARD_BOOT:
 ================================================
 
@@ -93,12 +121,9 @@ Option 2: CoT using NXP CSF headers.
 
 - To generate CSF header, path of CST repository needs to be specified as CST_DIR
 
-- Default input files for CSF header generation is added in this repo.
-
-- Default input file requires user to generate RSA key pair named
-  -- srk.pri, and
-  -- srk.pub, and add them in ATF repo.
-  -- These keys can be generated using gen_keys tool of CST.
+- Default input files for CSF header generation is added in this repo: they
+  are instantiated in the build directory with the SRK key pair described
+  above.
 
 - To change the input file , user can use the options BL33_INPUT_FILE, BL32_INPUT_FILE, BL31_INPUT_FILE
 
